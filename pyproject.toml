@@ -25,9 +25,9 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/pechenkin-ka/vicompres"
-Repository = "https://github.com/pechenkin-ka/vicompres"
-Issues = "https://github.com/pechenkin-ka/vicompres/issues"
+Homepage = "https://github.com/kirillismad/vicompres"
+Repository = "https://github.com/kirillismad/vicompres"
+Issues = "https://github.com/kirillismad/vicompres/issues"
 
 [project.scripts]
 vicompres = "vicompres.main:main"

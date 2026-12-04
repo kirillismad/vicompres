@@ -1,6 +1,6 @@
 [project]
 name = "vicompres"
-version = "0.2.0"
+version = "0.3.0"
 description = "Efficiently compress video files using ffmpeg"
 readme = "README.md"
 license = "MIT"
@@ -22,7 +22,9 @@ classifiers = [
     "Topic :: Multimedia :: Video :: Conversion",
 ]
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "click>=8.1",
+]
 
 [project.urls]
 Homepage = "https://github.com/kirillismad/vicompres"
@@ -30,7 +32,7 @@ Repository = "https://github.com/kirillismad/vicompres"
 Issues = "https://github.com/kirillismad/vicompres/issues"
 
 [project.scripts]
-vicompres = "vicompres.main:main"
+vicompres = "vicompres.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -39,3 +41,49 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = "vicompres"
 module-root = ""
+
+[tool.ruff]
+# target-version is taken from project.requires-python (>=3.10).
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "UP",       # pyupgrade
+    "B",        # flake8-bugbear
+    "A",        # flake8-builtins
+    "C4",       # flake8-comprehensions
+    "PIE",      # flake8-pie
+    "RET",      # flake8-return
+    "SIM",      # flake8-simplify
+    "PTH",      # flake8-use-pathlib
+    "S",        # flake8-bandit
+    "T20",      # flake8-print: output goes through click.echo
+    "EXE",      # flake8-executable
+    "TRY",      # tryceratops
+    "PERF",     # perflint
+    "FURB",     # refurb
+    "PL",       # pylint
+    "RUF",      # ruff-specific
+]
+ignore = [
+    "S603",     # subprocess call: ffmpeg arguments are built from a fixed list
+    "S607",     # partial executable path: ffmpeg is looked up in PATH on purpose
+    "TRY003",   # long messages in exception constructors are fine here
+]
+# Output uses typographic dashes on purpose.
+allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+# A click command takes one parameter per option.
+"vicompres/cli.py" = ["PLR0913", "PLR0917"]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["vicompres"]
+
+[tool.ruff.format]
+docstring-code-format = true

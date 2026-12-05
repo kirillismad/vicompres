@@ -9,31 +9,49 @@ MIN_LEVEL = 1
 MAX_LEVEL = 10
 DEFAULT_LEVEL = 5
 
+# libx264 speed presets, fastest first. At the same CRF a slower preset gives
+# a smaller file of about the same quality. ("placebo" is left out: it is
+# much slower than veryslow for almost no gain.)
+PRESETS = (
+    "ultrafast",
+    "superfast",
+    "veryfast",
+    "faster",
+    "fast",
+    "medium",
+    "slow",
+    "slower",
+    "veryslow",
+)
+DEFAULT_PRESET = "medium"
+
 
 @dataclass(frozen=True)
 class Profile:
     """ffmpeg settings for one compression level."""
 
-    preset: str  # libx264 speed preset: slower presets compress better
     crf: int  # libx264 constant rate factor: higher = smaller file, lower quality
     qscale: int  # mpeg4 quantizer (2-31): higher = smaller file, lower quality
     audio_bitrate: str
+    # libx264 speed preset: slower presets compress better. It does not depend
+    # on the level: CompressionOptions sets it.
+    preset: str = DEFAULT_PRESET
 
 
-# Higher level = smaller file, lower quality, slower.
-# Level 5 keeps the settings of earlier releases (medium, CRF 23, 128k).
+# Higher level = smaller file, lower quality.
+# Level 5 keeps the settings of earlier releases (CRF 23, 128k).
 # fmt: off
 PROFILES: dict[int, Profile] = {
-    1:  Profile("veryfast", 18, 3,  "192k"),
-    2:  Profile("faster",   19, 4,  "176k"),
-    3:  Profile("fast",     21, 5,  "160k"),
-    4:  Profile("medium",   22, 6,  "144k"),
-    5:  Profile("medium",   23, 7,  "128k"),
-    6:  Profile("slow",     25, 8,  "128k"),
-    7:  Profile("slow",     27, 9,  "112k"),
-    8:  Profile("slower",   29, 10, "96k"),
-    9:  Profile("slower",   31, 12, "96k"),
-    10: Profile("veryslow", 33, 14, "80k"),
+    1:  Profile(18, 3,  "192k"),
+    2:  Profile(19, 4,  "176k"),
+    3:  Profile(21, 5,  "160k"),
+    4:  Profile(22, 6,  "144k"),
+    5:  Profile(23, 7,  "128k"),
+    6:  Profile(25, 8,  "128k"),
+    7:  Profile(27, 9,  "112k"),
+    8:  Profile(29, 10, "96k"),
+    9:  Profile(31, 12, "96k"),
+    10: Profile(33, 14, "80k"),
 }
 # fmt: on
 

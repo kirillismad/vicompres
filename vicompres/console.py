@@ -66,7 +66,7 @@ class ConsoleReporter(Reporter):
 
     def batch_started(self, files: Sequence[Path], options: CompressionOptions) -> None:
         output = show_path(options.output_dir) if options.output_dir else "next to originals"
-        click.echo(f"Vicompres — compression level {options.level}")
+        click.echo(f"Vicompres — compression level {options.level}, preset {options.preset}")
         click.echo(f"  Files:  {len(files)}")
         click.echo(f"  Output: {output}")
         click.echo()

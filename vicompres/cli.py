@@ -10,7 +10,7 @@ from vicompres.compressor import BatchCompressor, CompressionOptions, OutputConf
 from vicompres.console import ConsoleReporter
 from vicompres.ffmpeg import FFmpegNotFoundError
 from vicompres.files import OutputNamer, select_inputs
-from vicompres.profiles import DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL
+from vicompres.profiles import DEFAULT_LEVEL, DEFAULT_PRESET, MAX_LEVEL, MIN_LEVEL, PRESETS
 from vicompres.shutdown import ForcedShutdown, ShutdownController
 
 EXIT_FAILED = 1
@@ -34,7 +34,16 @@ def _to_namer(_ctx: click.Context, _param: click.Parameter, value: str) -> Outpu
     type=click.IntRange(MIN_LEVEL, MAX_LEVEL),
     default=DEFAULT_LEVEL,
     show_default=True,
-    help="Compression level. Higher = smaller files, lower quality, slower.",
+    help="Compression level. Higher = smaller files, lower quality.",
+)
+@click.option(
+    "-p",
+    "--preset",
+    type=click.Choice(PRESETS),
+    default=DEFAULT_PRESET,
+    show_default=True,
+    help="x264 speed preset. Slower = smaller files at about the same quality, "
+    "more time. Not used for .avi.",
 )
 @click.option(
     "-o",
@@ -67,6 +76,7 @@ def _to_namer(_ctx: click.Context, _param: click.Parameter, value: str) -> Outpu
 def main(
     patterns: tuple[str, ...],
     compression: int,
+    preset: str,
     output_dir: Path | None,
     namer: OutputNamer,
     remove_original: bool,
@@ -81,6 +91,7 @@ def main(
     \b
         vicompres clip.mp4 trip/
         vicompres -c 7 'videos/**/*.mov'
+        vicompres -c 7 -p veryslow clip.mp4
 
     Every compressed file is tagged, so running vicompres again skips it.
     """
@@ -101,6 +112,7 @@ def main(
     compressor = BatchCompressor(
         CompressionOptions(
             level=compression,
+            preset=preset,
             output_dir=output_dir,
             namer=namer,
             remove_original=remove_original,

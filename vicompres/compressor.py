@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from vicompres.ffmpeg import EncodeError, FFmpeg
 from vicompres.files import OutputNamer
 from vicompres.marker import Marker
-from vicompres.profiles import DEFAULT_LEVEL, MAX_LEVEL, MIN_LEVEL, PROFILES, Profile
+from vicompres.profiles import (
+    DEFAULT_LEVEL,
+    DEFAULT_PRESET,
+    MAX_LEVEL,
+    MIN_LEVEL,
+    PRESETS,
+    PROFILES,
+    Profile,
+)
 from vicompres.shutdown import ShutdownController
 
 
@@ -19,6 +27,7 @@ class CompressionOptions:
     """How to compress and where to put the results."""
 
     level: int = DEFAULT_LEVEL
+    preset: str = DEFAULT_PRESET  # libx264 speed preset
     output_dir: Path | None = None  # None: next to each original
     namer: OutputNamer = field(default_factory=OutputNamer)
     remove_original: bool = False
@@ -27,10 +36,12 @@ class CompressionOptions:
     def __post_init__(self) -> None:
         if self.level not in PROFILES:
             raise ValueError(f"compression level must be {MIN_LEVEL}-{MAX_LEVEL}, got {self.level}")
+        if self.preset not in PRESETS:
+            raise ValueError(f"preset must be one of {', '.join(PRESETS)}, got {self.preset!r}")
 
     @property
     def profile(self) -> Profile:
-        return PROFILES[self.level]
+        return replace(PROFILES[self.level], preset=self.preset)
 
 
 @dataclass(frozen=True)

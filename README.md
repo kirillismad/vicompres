@@ -42,9 +42,12 @@ vicompres -r -o small/ 'trip/*'     # write to small/, delete originals
 Options:
 
 - `-c`, `--compression`: compression level 1-10 (default 5). Higher levels
-  produce smaller files at lower quality and take more time. Each level maps to
-  an ffmpeg preset, quality setting (CRF for H.264, `-q:v` for MPEG-4 in
-  `.avi`) and audio bitrate.
+  produce smaller files at lower quality. Each level maps to a quality setting
+  (CRF for H.264, `-q:v` for MPEG-4 in `.avi`) and an audio bitrate.
+- `-p`, `--preset`: libx264 speed preset, from `ultrafast` to `veryslow`
+  (default `medium`). At the same level a slower preset gives a smaller file of
+  about the same quality and takes more time. Not used for `.avi`, which is
+  encoded with MPEG-4.
 - `-o`, `--output`: directory for the compressed files. By default each copy is
   written next to its original.
 - `-s`, `--suffix`: suffix of the output names, `clip.mp4` -> `clip.<suffix>.mp4`

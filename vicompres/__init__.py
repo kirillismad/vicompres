@@ -19,10 +19,12 @@ from vicompres.ffmpeg import (
 )
 from vicompres.files import InputSelection, OutputNamer, select_inputs
 from vicompres.marker import Marker
-from vicompres.profiles import PROFILES, Container, Profile
+from vicompres.profiles import DEFAULT_PRESET, PRESETS, PROFILES, Container, Profile
 from vicompres.shutdown import ForcedShutdown, ShutdownController
 
 __all__ = [
+    "DEFAULT_PRESET",
+    "PRESETS",
     "PROFILES",
     "BatchCompressor",
     "BatchReport",

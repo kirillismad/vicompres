@@ -1,0 +1,88 @@
+# Common development commands. Run `task` to list them.
+# https://taskfile.dev
+version: "3"
+
+vars:
+  VERSION:
+    sh: uv version --short
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  sync:
+    desc: Create .venv and install the project in editable mode
+    cmds:
+      - uv sync
+
+  run:
+    desc: "Run the CLI from the source tree: task run -- clip.mp4 -c 7"
+    cmds:
+      - uv run vicompres {{.CLI_ARGS}}
+
+  lint:
+    desc: Lint with ruff (rules are in pyproject.toml)
+    cmds:
+      - uvx ruff check
+
+  format:
+    desc: Format with ruff
+    cmds:
+      - uvx ruff format
+
+  typecheck:
+    desc: Type-check with mypy
+    cmds:
+      - uv run --with mypy mypy vicompres
+
+  check:
+    desc: Lint, check formatting and type-check without changing files
+    cmds:
+      - uvx ruff check
+      - uvx ruff format --check
+      - task: typecheck
+
+  build:
+    desc: Build the sdist and wheel into dist/
+    cmds:
+      - rm -rf dist
+      - uv build
+
+  smoke:
+    desc: Build and smoke-test the wheel and the sdist, as the release workflow does
+    deps: [build]
+    cmds:
+      - uv run --isolated --no-project --with dist/*.whl tests/smoke_test.py
+      - uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
+
+  bump:
+    desc: "Bump the version in pyproject.toml: task bump -- minor (major, minor or patch)"
+    preconditions:
+      - sh: test -n "{{.CLI_ARGS}}"
+        msg: "Say which part to bump: task bump -- minor"
+    cmds:
+      - uv version --bump {{.CLI_ARGS}}
+
+  release:
+    desc: Tag the version from pyproject.toml and push it; CI publishes it to PyPI
+    deps: [check, smoke]
+    preconditions:
+      - sh: test -z "$(git status --porcelain)"
+        msg: Commit or stash your changes first
+      - sh: test "$(git branch --show-current)" = main
+        msg: Release from the main branch
+      - sh: "! git rev-parse -q --verify refs/tags/v{{.VERSION}}"
+        msg: "Tag v{{.VERSION}} already exists: bump the version first (task bump -- minor)"
+    prompt: Push main and tag v{{.VERSION}}? This publishes vicompres {{.VERSION}} to PyPI.
+    cmds:
+      - git tag -a v{{.VERSION}} -m "vicompres {{.VERSION}}"
+      - git push origin main
+      - git push origin v{{.VERSION}}
+
+  clean:
+    desc: Remove build output and tool caches
+    cmds:
+      - rm -rf dist .ruff_cache .mypy_cache

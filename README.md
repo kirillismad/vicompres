@@ -108,6 +108,9 @@ uv build                 # build sdist and wheel into dist/
 uv publish               # upload to PyPI
 ```
 
+The same commands, plus type-checking, smoke tests and releasing, are in
+`Taskfile.yml` for [Task](https://taskfile.dev): run `task` to list them.
+
 `python -m vicompres` runs the CLI too; `vicompres --version` prints the
 version.
 

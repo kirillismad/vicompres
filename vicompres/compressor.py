@@ -39,6 +39,7 @@ class Job:
 
     source: Path
     target: Path
+    duration: float | None = None  # seconds of video; None when unknown
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,7 @@ class Reporter:
     def file_already_compressed(self, source: Path, marker: Marker) -> None: ...
     def file_output_exists(self, source: Path, target: Path) -> None: ...
     def file_started(self, job: Job) -> None: ...
+    def file_progress(self, job: Job, seconds_done: float) -> None: ...
     def file_failed(self, error: EncodeError) -> None: ...
     def file_compressed(self, result: FileResult) -> None: ...
     def copy_discarded(self, result: FileResult) -> None: ...
@@ -159,7 +161,8 @@ class BatchCompressor:
         """Decide which files to compress; count and report the skipped ones."""
         jobs: list[Job] = []
         for source in files:
-            marker = Marker.from_tags(self.encoder.read_tags(source))
+            info = self.encoder.probe(source)
+            marker = Marker.from_tags(info.tags)
             if marker is not None:
                 report.skipped += 1
                 self.reporter.file_already_compressed(source, marker)
@@ -171,7 +174,7 @@ class BatchCompressor:
                 self.reporter.file_output_exists(source, target)
                 continue
 
-            jobs.append(Job(source, target))
+            jobs.append(Job(source, target, info.duration))
 
         self._check_conflicts(jobs)
         return jobs
@@ -198,6 +201,7 @@ class BatchCompressor:
                 job.target,
                 self.options.profile,
                 tags=Marker.current(self.options.level).to_tags(),
+                on_progress=lambda seconds: self.reporter.file_progress(job, seconds),
             )
         except EncodeError as error:
             report.failed += 1

@@ -12,7 +12,7 @@ class ForcedShutdown(BaseException):
 
     It derives from BaseException, like KeyboardInterrupt, so that
     ``except Exception`` blocks do not swallow it. While it propagates,
-    subprocess.run kills the running ffmpeg.
+    FFmpeg.encode kills the running ffmpeg.
     """
 
     def __init__(self, signum: int) -> None:

@@ -15,3 +15,6 @@ wheels/
 
 # rumdl
 .rumdl_cache/
+
+# Local files
+/bin/

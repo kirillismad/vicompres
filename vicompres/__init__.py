@@ -10,7 +10,13 @@ from vicompres.compressor import (
     OutputConflictError,
     Reporter,
 )
-from vicompres.ffmpeg import EncodeError, FFmpeg, FFmpegError, FFmpegNotFoundError
+from vicompres.ffmpeg import (
+    EncodeError,
+    FFmpeg,
+    FFmpegError,
+    FFmpegNotFoundError,
+    MediaInfo,
+)
 from vicompres.files import InputSelection, OutputNamer, select_inputs
 from vicompres.marker import Marker
 from vicompres.profiles import PROFILES, Container, Profile
@@ -31,6 +37,7 @@ __all__ = [
     "InputSelection",
     "Job",
     "Marker",
+    "MediaInfo",
     "OutputConflictError",
     "OutputNamer",
     "Profile",

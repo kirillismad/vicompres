@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
+import sys
 import textwrap
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import click
 
@@ -12,6 +15,9 @@ from vicompres.compressor import BatchReport, CompressionOptions, FileResult, Jo
 from vicompres.ffmpeg import EncodeError
 from vicompres.files import InputSelection
 from vicompres.marker import Marker
+
+if TYPE_CHECKING:
+    from click._termui_impl import ProgressBar
 
 _UNIT_STEP = 1024
 
@@ -38,7 +44,16 @@ def _sizes(result: FileResult) -> str:
 
 
 class ConsoleReporter(Reporter):
-    """Prints progress to the terminal: messages to stdout, errors to stderr."""
+    """Prints progress to the terminal: messages to stdout, errors to stderr.
+
+    While a file is being compressed, a progress bar is drawn on stderr when
+    it is a terminal and the length of the video is known.
+    """
+
+    def __init__(self) -> None:
+        self._bar_stack = contextlib.ExitStack()
+        self._bar: ProgressBar[int] | None = None
+        self._bar_length = 0  # seconds of video
 
     def input_problems(self, selection: InputSelection) -> None:
         for pattern in selection.unmatched:
@@ -67,15 +82,44 @@ class ConsoleReporter(Reporter):
 
     def file_started(self, job: Job) -> None:
         click.echo(f"  Compressing: {show_path(job.source)} -> {show_path(job.target)}")
+        if job.duration and sys.stderr.isatty():
+            self._bar_length = max(1, round(job.duration))
+            self._bar = self._bar_stack.enter_context(
+                click.progressbar(
+                    length=self._bar_length,
+                    bar_template="    [%(bar)s]  %(info)s",
+                )
+            )
+
+    def file_progress(self, job: Job, seconds_done: float) -> None:
+        if self._bar is not None:
+            self._advance_bar_to(int(seconds_done))
+
+    def _advance_bar_to(self, position: int) -> None:
+        assert self._bar is not None  # noqa: S101
+        step = min(position, self._bar_length) - self._bar.pos
+        if step > 0:
+            self._bar.update(step)
+
+    def _finish_bar(self, *, complete: bool = False) -> None:
+        if self._bar is None:
+            return
+        if complete:
+            self._advance_bar_to(self._bar_length)
+        self._bar_stack.close()
+        self._bar = None
 
     def file_failed(self, error: EncodeError) -> None:
+        self._finish_bar()
         details = textwrap.indent(error.details, "    ")
         click.echo(f"  Error compressing {show_path(error.source)}:\n{details}", err=True)
 
     def file_compressed(self, result: FileResult) -> None:
+        self._finish_bar(complete=True)
         click.echo(f"    {_sizes(result)}  ({result.saved_percent:.1f}% saved)")
 
     def copy_discarded(self, result: FileResult) -> None:
+        self._finish_bar(complete=True)
         click.echo(f"    {_sizes(result)}  (no gain – kept original, removed compressed copy)")
 
     def original_removed(self, source: Path) -> None:
@@ -103,4 +147,5 @@ class ConsoleReporter(Reporter):
         click.echo("\nShutdown requested – finishing current file, then stopping…")
 
     def forced_shutdown(self) -> None:
+        self._finish_bar()
         click.echo("\nForced shutdown.", err=True)
